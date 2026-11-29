@@ -1164,6 +1164,11 @@
             }
         };
 
+        // Escape HTML: i dati delle fatture vanno mostrati come testo, mai interpretati come codice
+        function escHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         function renderReportScadenze() {
             const { anno, mese } = state.reportScadenze;
             const scadenze = getScadenzePerMese(anno, mese);
@@ -1242,7 +1247,7 @@
                                 <div class="flex-1">
                                     <span class="font-bold text-yellow-800">Indicare termini di pagamento!</span>
                                     <span class="text-sm text-yellow-700 ml-2">Fornitori senza termini:</span>
-                                    <span class="text-sm text-yellow-800 font-medium ml-1">${fornitoriSenzaTermini.join(', ')}</span>
+                                    <span class="text-sm text-yellow-800 font-medium ml-1">${fornitoriSenzaTermini.map(escHtml).join(', ')}</span>
                                     <a href="fornitori.html" class="ml-2 text-xs text-blue-600 hover:text-blue-800 underline">↑ Configura</a>
                                 </div>
                             </div>
@@ -1296,19 +1301,20 @@
                                                 </td>
                                                 <td class="px-3 py-2">
                                                     <p class="text-sm font-medium text-blue-600 hover:text-blue-800 cursor-pointer hover:underline"
-                                                       onclick="openFornitoreModalFromReport('${s.fornitoreId}', '${s.fornitoreNome.replace(/'/g, "\\'")}', '${s.id}')"
+                                                       data-fid="${escHtml(s.fornitoreId)}" data-fname="${escHtml(s.fornitoreNome)}" data-id="${escHtml(s.id)}"
+                                                       onclick="openFornitoreModalFromReport(this.dataset.fid, this.dataset.fname, this.dataset.id)"
                                                        title="Clicca per impostare i termini di pagamento">
-                                                        ${s.ced.nm}
+                                                        ${escHtml(s.ced.nm)}
                                                     </p>
                                                     ${!s.fornitoreMatch ? '<p class="text-xs text-orange-600">⚠️ Non in anagrafica</p>' : ''}
                                                 </td>
-                                                <td class="px-3 py-2 font-mono text-xs text-gray-700">${s.num}</td>
+                                                <td class="px-3 py-2 font-mono text-xs text-gray-700">${escHtml(s.num)}</td>
                                                 <td class="px-3 py-2 text-center text-xs text-gray-600">${new Date(s.dt).toLocaleDateString('it-IT')}</td>
                                                 <td class="px-3 py-2 text-center">
                                                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded bg-yellow-100 text-yellow-800 border border-yellow-300">Non specificati</span>
                                                 </td>
                                                 <td class="px-3 py-2 text-center">
-                                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700 border border-gray-300">${s.tipoPagamento}</span>
+                                                    <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700 border border-gray-300">${escHtml(s.tipoPagamento)}</span>
                                                 </td>
                                                 <td class="px-3 py-2 text-right">
                                                     <p class="text-sm font-bold text-yellow-800">€${s.tot.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
@@ -1344,13 +1350,14 @@
                                                 </td>
                                                 <td class="px-3 py-2">
                                                     <p class="text-sm font-medium text-blue-600 hover:text-blue-800 cursor-pointer hover:underline" 
-                                                       onclick="openFornitoreModalFromReport('${s.fornitoreId}', '${s.fornitoreNome.replace(/'/g, "\\'")}', '${s.id}')"
+                                                       data-fid="${escHtml(s.fornitoreId)}" data-fname="${escHtml(s.fornitoreNome)}" data-id="${escHtml(s.id)}"
+                                                       onclick="openFornitoreModalFromReport(this.dataset.fid, this.dataset.fname, this.dataset.id)"
                                                        title="Clicca per vedere/modificare termini di pagamento">
-                                                        ${s.ced.nm}
+                                                        ${escHtml(s.ced.nm)}
                                                     </p>
                                                     ${!s.fornitoreMatch ? '<p class="text-xs text-orange-600">⚠️ Non in anagrafica</p>' : ''}
                                                 </td>
-                                                <td class="px-3 py-2 font-mono text-xs text-gray-700">${s.num}</td>
+                                                <td class="px-3 py-2 font-mono text-xs text-gray-700">${escHtml(s.num)}</td>
                                                 <td class="px-3 py-2 text-center text-xs text-gray-600">${new Date(s.dt).toLocaleDateString('it-IT')}</td>
                                                 <td class="px-3 py-2 text-center">
                                                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded ${
@@ -1358,12 +1365,12 @@
                                                         s.fineMese ? 'bg-orange-100 text-orange-800 border border-orange-300' : 
                                                         'bg-gray-100 text-gray-800 border border-gray-300'
                                                     }">
-                                                        ${s.terminiPagamento === 'Alla Consegna' ? 'Alla Consegna' : s.terminiPagamento.replace(' Data Fattura', '')}${s.fineMese && s.terminiPagamento !== 'Alla Consegna' ? ' FM' : ''}
+                                                        ${s.terminiPagamento === 'Alla Consegna' ? 'Alla Consegna' : escHtml(s.terminiPagamento.replace(' Data Fattura', ''))}${s.fineMese && s.terminiPagamento !== 'Alla Consegna' ? ' FM' : ''}
                                                     </span>
                                                 </td>
                                                 <td class="px-3 py-2 text-center">
                                                     <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded bg-gray-100 text-gray-700 border border-gray-300">
-                                                        ${s.tipoPagamento}
+                                                        ${escHtml(s.tipoPagamento)}
                                                     </span>
                                                 </td>
                                                 <td class="px-3 py-2 text-right">
@@ -2785,7 +2792,22 @@
         function getUniqueSuppliers() { return Array.from(new Set(state.fatture.map(f => f.ced.nm))).sort(); }
 
         window.applyFilter = function(filterType, value) { state.filters[filterType] = value; render(); };
-        window.applyColumnFilter = function(filterName, value) { state.filters[filterName] = value; render(); };
+        window.applyColumnFilter = function(filterName, value) {
+            if (state.filters[filterName] === value) return; // nessun cambio di testo (frecce, shift…)
+            // render() ricrea le caselle: ricordo fuoco e posizione del cursore per ripristinarli
+            const attivo = document.activeElement;
+            const avevaFuoco = !!(attivo && attivo.dataset && attivo.dataset.filter === filterName);
+            const pos = avevaFuoco ? attivo.selectionStart : null;
+            state.filters[filterName] = value;
+            render();
+            if (avevaFuoco) {
+                const nuovo = document.querySelector('input[data-filter="' + filterName + '"]');
+                if (nuovo) {
+                    nuovo.focus();
+                    try { nuovo.setSelectionRange(pos, pos); } catch (e) {}
+                }
+            }
+        };
         window.clearFilters = function() { state.filters = { invoiceYear: 'all', invoiceMonth: 'all', supplier: 'all', minAmount: '', maxAmount: '', numeroFattura: '', dataFattura: '', fornitore: '', importo: '', delta: '', pagato: 'all' }; render(); };
         window.handleFileUpload = function(event) { if (event.target.files && event.target.files.length > 0) processFiles(event.target.files); };
         window.handleDrop = function(event) { event.preventDefault(); if (event.dataTransfer.files && event.dataTransfer.files.length > 0) processFiles(event.dataTransfer.files); };
@@ -2969,23 +2991,23 @@
                                     <th class="w-8 px-2 py-2"><input type="checkbox" onchange="toggleSelectAll()" ${state.selectedIds.size === filteredFatture.length && filteredFatture.length > 0 ? 'checked' : ''} class="w-4 h-4"></th>
                                     <th class="px-2 py-2 text-left">
                                         <div class="text-xs font-semibold mb-1">Data</div>
-                                        <input type="text" placeholder="Filtra..." value="${state.filters.dataFattura}" onkeyup="applyColumnFilter('dataFattura', this.value)" class="filter-input" onclick="event.stopPropagation()">
+                                        <input type="text" placeholder="Filtra..." data-filter="dataFattura" value="${escHtml(state.filters.dataFattura)}" oninput="applyColumnFilter('dataFattura', this.value)" class="filter-input" onclick="event.stopPropagation()">
                                     </th>
                                     <th class="px-2 py-2 text-left">
                                         <div class="text-xs font-semibold mb-1">Numero</div>
-                                        <input type="text" placeholder="Filtra..." value="${state.filters.numeroFattura}" onkeyup="applyColumnFilter('numeroFattura', this.value)" class="filter-input" onclick="event.stopPropagation()">
+                                        <input type="text" placeholder="Filtra..." data-filter="numeroFattura" value="${escHtml(state.filters.numeroFattura)}" oninput="applyColumnFilter('numeroFattura', this.value)" class="filter-input" onclick="event.stopPropagation()">
                                     </th>
                                     <th class="px-2 py-2 text-left">
                                         <div class="text-xs font-semibold mb-1">Fornitore</div>
-                                        <input type="text" placeholder="Filtra..." value="${state.filters.fornitore}" onkeyup="applyColumnFilter('fornitore', this.value)" class="filter-input" onclick="event.stopPropagation()">
+                                        <input type="text" placeholder="Filtra..." data-filter="fornitore" value="${escHtml(state.filters.fornitore)}" oninput="applyColumnFilter('fornitore', this.value)" class="filter-input" onclick="event.stopPropagation()">
                                     </th>
                                     <th class="px-2 py-2 text-right">
                                         <div class="text-xs font-semibold mb-1">Importo</div>
-                                        <input type="text" placeholder="Filtra..." value="${state.filters.importo}" onkeyup="applyColumnFilter('importo', this.value)" class="filter-input" onclick="event.stopPropagation()">
+                                        <input type="text" placeholder="Filtra..." data-filter="importo" value="${escHtml(state.filters.importo)}" oninput="applyColumnFilter('importo', this.value)" class="filter-input" onclick="event.stopPropagation()">
                                     </th>
                                     <th class="px-2 py-2 text-right">
                                         <div class="text-xs font-semibold mb-1">Δ Delta</div>
-                                        <input type="text" placeholder="Filtra..." value="${state.filters.delta}" onkeyup="applyColumnFilter('delta', this.value)" class="filter-input" onclick="event.stopPropagation()">
+                                        <input type="text" placeholder="Filtra..." data-filter="delta" value="${escHtml(state.filters.delta)}" oninput="applyColumnFilter('delta', this.value)" class="filter-input" onclick="event.stopPropagation()">
                                     </th>
                                     <th class="px-2 py-2 text-center">
                                         <div class="flex items-center justify-center space-x-1 mb-1">
