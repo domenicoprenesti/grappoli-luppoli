@@ -19,6 +19,36 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
   } catch (e) {}
 })();
 
+// ===== LAYOUT MOBILE (sotto i 768px): menù laterale a scomparsa richiamato dal burger =====
+// Tutte le regole sono dentro la media query: su desktop non cambia nulla.
+(function () {
+  try {
+    const st = document.createElement('style');
+    st.id = 'gl-mobile-style';
+    st.textContent = [
+      '#glBurger,#glBackdrop,.gl-mobile-nav,.gl-auto-sidebar{display:none}',
+      '@media (max-width:767px){',
+      '#glBurger{display:inline-flex}',
+      '.sidebar{position:fixed !important;top:64px !important;left:0;bottom:0;height:auto !important;width:min(86vw,340px) !important;min-width:0 !important;transform:translateX(-105%);transition:transform .25s ease;z-index:39;overflow-y:auto !important;-webkit-overflow-scrolling:touch;box-shadow:4px 0 24px rgba(0,0,0,.3)}',
+      'body.gl-menu-open .sidebar{transform:translateX(0)}',
+      'body.gl-menu-open{overflow:hidden}',
+      '#glBackdrop{position:fixed;top:64px;left:0;right:0;bottom:0;background:rgba(15,23,42,.5);z-index:38}',
+      'body.gl-menu-open #glBackdrop{display:block}',
+      '.gl-auto-sidebar{display:block;background:linear-gradient(#374151,#111827);color:#fff;padding:16px}',
+      '.gl-mobile-nav{display:block;background:rgba(0,0,0,.22);border-radius:12px;padding:10px;margin:0 0 14px}',
+      '.sidebar.flex>.gl-mobile-nav{margin:12px;flex-shrink:0}',
+      '.gl-mobile-nav-title{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin:0 0 8px 4px;color:#fff}',
+      '.gl-mobile-nav-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}',
+      '.gl-mobile-nav a{display:block;padding:10px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#fff;background:rgba(255,255,255,.14);text-decoration:none}',
+      '.gl-mobile-nav a.is-active{background:#fff;color:#1f2937;font-weight:700}',
+      '.main-content{padding:12px !important}',
+      '.main-content .flex.justify-between{flex-wrap:wrap;row-gap:8px}',
+      '}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
+
 let currentProfile = null; // { id, nome, cognome, email, ruolo, attivo, auth_id }
 
 // Barra di navigazione unica e uniforme per tutte le pagine (le voci non concesse le nasconde applyMenuPermissions)
@@ -51,6 +81,9 @@ function buildNavbar() {
     '<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">' +
       '<div class="flex justify-between h-16">' +
         '<div class="flex items-center min-w-0">' +
+          '<button id="glBurger" type="button" onclick="toggleMobileMenu()" aria-label="Apri o chiudi il menu" aria-expanded="false" class="mr-2 w-10 h-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 flex-shrink-0">' +
+            '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path id="glBurgerPath" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>' +
+          '</button>' +
           '<button onclick="window.location.href=\'dashboard.html\'" class="flex items-center space-x-3 flex-shrink-0">' +
             '<div class="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0"><img src="logo.png" alt="Logo" class="w-full h-full object-cover"></div>' +
             '<span class="text-lg font-bold hidden sm:inline">Grappoli &amp; Luppoli</span>' +
@@ -58,13 +91,83 @@ function buildNavbar() {
           '<div class="hidden md:flex md:ml-6 lg:ml-10 md:space-x-1 lg:space-x-2 overflow-x-auto">' + links + '</div>' +
         '</div>' +
         '<div class="flex items-center space-x-3 flex-shrink-0">' +
-          '<span id="userName" class="text-sm text-gray-600 whitespace-nowrap"></span>' +
+          '<span id="userName" class="hidden sm:inline text-sm text-gray-600 whitespace-nowrap"></span>' +
           '<button onclick="logout()" class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">Esci</button>' +
         '</div>' +
       '</div>' +
     '</div>';
   const el = document.getElementById('userName');
   if (el && currentProfile) el.textContent = `Ciao, ${currentProfile.nome || 'Utente'}`;
+  syncBurgerIcon();
+  ensureMobileNav();
+  startMobileNavObserver();
+}
+
+// ----- Menù mobile -----
+function syncBurgerIcon() {
+  const open = document.body && document.body.classList.contains('gl-menu-open');
+  const path = document.getElementById('glBurgerPath');
+  if (path) path.setAttribute('d', open ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16');
+  const btn = document.getElementById('glBurger');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function toggleMobileMenu() {
+  document.body.classList.toggle('gl-menu-open');
+  syncBurgerIcon();
+}
+function closeMobileMenu() {
+  document.body.classList.remove('gl-menu-open');
+  syncBurgerIcon();
+}
+
+// Inserisce i link alle pagine in cima al menù laterale (visibili solo su mobile).
+// Se la pagina non ha un menù laterale ne crea uno minimo, usato solo su mobile.
+function ensureMobileNav() {
+  if (!document.body || !document.querySelector('nav')) return;
+  if (!document.getElementById('glBackdrop')) {
+    const bd = document.createElement('div');
+    bd.id = 'glBackdrop';
+    bd.addEventListener('click', closeMobileMenu);
+    document.body.appendChild(bd);
+  }
+  const real = document.querySelector('.sidebar:not(.gl-auto-sidebar)');
+  let auto = document.querySelector('.gl-auto-sidebar');
+  let side = real;
+  if (real) {
+    if (auto) auto.remove();
+  } else {
+    if (!auto) {
+      auto = document.createElement('aside');
+      auto.className = 'sidebar gl-auto-sidebar';
+      document.body.appendChild(auto);
+    }
+    side = auto;
+  }
+  if (side.querySelector(':scope > .gl-mobile-nav')) return;
+  const current = (location.pathname.split('/').pop() || 'dashboard.html');
+  const box = document.createElement('div');
+  box.className = 'gl-mobile-nav';
+  box.innerHTML = '<div class="gl-mobile-nav-title">Pagine</div><div class="gl-mobile-nav-grid">' +
+    NAV_PAGES.map(p => `<a href="${p.href}"${p.href === current ? ' class="is-active"' : ''}>${p.label}</a>`).join('') +
+    '</div>';
+  side.prepend(box);
+}
+
+// Alcune pagine ridisegnano il menù laterale (es. fatture): i link vanno reinseriti dopo ogni ridisegno.
+let mobileNavObserverStarted = false;
+function startMobileNavObserver() {
+  if (mobileNavObserverStarted || !document.body || !document.querySelector('nav')) return;
+  mobileNavObserverStarted = true;
+  let pending = false;
+  new MutationObserver(() => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; ensureMobileNav(); });
+  }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
+  try {
+    window.matchMedia('(min-width:768px)').addEventListener('change', (e) => { if (e.matches) closeMobileMenu(); });
+  } catch (e) {}
 }
 
 // Da chiamare a inizio pagina protetta: await requireAuth('fatture.html');
