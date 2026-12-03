@@ -55,6 +55,7 @@ let currentProfile = null; // { id, nome, cognome, email, ruolo, attivo, auth_id
 const NAV_PAGES = [
   { href: 'dashboard.html', label: 'Dashboard' },
   { href: 'fatture.html', label: 'Fatture' },
+  { href: 'acquisti.html', label: 'Acquisti' },
   { href: 'prodotti.html', label: 'Prodotti' },
   { href: 'vendite.html', label: 'Vendite' },
   { href: 'margini.html', label: 'Margini' },
@@ -72,13 +73,13 @@ function buildNavbar() {
   const links = NAV_PAGES.map(p => {
     const active = p.href === current;
     const cls = active
-      ? 'px-3 py-2 rounded-md text-sm font-medium bg-blue-100 text-blue-700 whitespace-nowrap'
-      : 'px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 whitespace-nowrap';
+      ? 'px-2 2xl:px-3 py-2 rounded-md text-sm font-medium bg-blue-100 text-blue-700 whitespace-nowrap'
+      : 'px-2 2xl:px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 whitespace-nowrap';
     return `<a href="${p.href}" class="${cls}">${p.label}</a>`;
   }).join('');
   nav.className = 'fixed top-0 left-0 right-0 bg-white shadow-lg z-40';
   nav.innerHTML =
-    '<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">' +
+    '<div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">' +
       '<div class="flex justify-between h-16">' +
         '<div class="flex items-center min-w-0">' +
           '<button id="glBurger" type="button" onclick="toggleMobileMenu()" aria-label="Apri o chiudi il menu" aria-expanded="false" class="mr-2 w-10 h-10 items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 flex-shrink-0">' +
@@ -231,6 +232,9 @@ async function applyMenuPermissions() {
   if (!isAdminUser) {
     const { data: tutte } = await supabaseClient.from('permessi_profili').select('pagina');
     const universo = new Set((tutte || []).map(r => r.pagina));
+    // Anche le pagine del menù non ancora presenti in matrice (es. una pagina appena aggiunta) sono negate
+    // finché non c'è un grant: stessa regola usata da requireAuth. La dashboard è sempre accessibile.
+    NAV_PAGES.forEach(p => { if (p.href !== 'dashboard.html') universo.add(p.href); });
     const { data: mie } = await supabaseClient.from('permessi_profili')
       .select('pagina, can_access').eq('profilo', currentProfile.ruolo);
     const granted = new Set((mie || []).filter(r => r.can_access === true).map(r => r.pagina));
